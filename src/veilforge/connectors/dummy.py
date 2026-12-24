@@ -36,6 +36,7 @@ class DummyConnector(BaseConnector):
         self.name = "dummy"
         self.response = response
         self.responder = responder
+        self.system_prompt: Optional[str] = None
         # Keep old-style history for backward compat
         self._history_dict: list[dict[str, str]] = []
 
