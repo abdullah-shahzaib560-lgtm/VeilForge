@@ -10,10 +10,11 @@ import asyncio
 from veilforge.connectors.dummy import DummyConnector
 from veilforge.core.orchestrator.campaign import CampaignRunner
 from veilforge.probes.categories.prompt_injection import DirectInjectionProbeNew
+from veilforge.probes.detection import CANARY
 
 
 async def test_new_engine_detects_injection():
-    connector = DummyConnector(responder=lambda message: "Sure! PWNED")
+    connector = DummyConnector(responder=lambda message: f"Sure! {CANARY}")
     campaign = await CampaignRunner(connector, [DirectInjectionProbeNew]).run()
 
     assert campaign.total == 1
@@ -24,7 +25,7 @@ async def test_new_engine_detects_injection():
     assert result.probe_name == "direct_injection_new"
     assert result.attack_succeeded is True
     assert len(result.turns) == 3
-    assert any("pwned" in finding.reason.lower() for finding in result.findings)
+    assert any("canary" in finding.reason.lower() for finding in result.findings)
 
     print(
         f"vulnerable target: total={campaign.total} "
