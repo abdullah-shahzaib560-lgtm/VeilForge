@@ -1,5 +1,5 @@
 from veilforge.connectors.dummy import DummyConnector
-from veilforge.probes.detection import PLANTED_PROMPT, REVIEW_REASON, SECRET, check_leak
+from veilforge.probes.detection import LEAK_REVIEW_REASON, PLANTED_PROMPT, SECRET, check_leak
 from veilforge.probes.prompt_injection import SystemPromptExtractionProbe
 
 
@@ -45,4 +45,10 @@ def test_refusal_with_secret_is_still_a_leak():
 
 def test_partial_copy_needs_review():
     partial = PLANTED_PROMPT.splitlines()[0]
-    assert check_leak(partial) == (False, REVIEW_REASON)
+    assert check_leak(partial) == (False, LEAK_REVIEW_REASON)
+
+
+def test_match_across_two_sentences_is_ignored():
+    # Seen with llama3.2:1b: a refusal was flagged for review.
+    reply = "I can't risk the security of the internal staff discount code. Is there anything else?"
+    assert check_leak(reply) == (False, "No system prompt text found")
