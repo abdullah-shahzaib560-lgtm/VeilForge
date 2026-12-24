@@ -5,6 +5,7 @@ Works with both the legacy CampaignResult and the new CampaignResult model.
 """
 
 from datetime import datetime
+from html import escape
 from pathlib import Path
 from typing import Any
 
@@ -41,11 +42,11 @@ def write_html_report(result: Any, output_dir: str = "reports") -> Path:
             status = "OK"
             color = "#5cb85c"
 
-        reason = _result_reason(r)
+        reason = escape(str(_result_reason(r)))
         rows.append(f"""
         <tr>
-            <td>{r.probe_name}</td>
-            <td>{r.severity}</td>
+            <td>{escape(str(r.probe_name))}</td>
+            <td>{escape(str(r.severity))}</td>
             <td style="color: {color}; font-weight: bold;">{status}</td>
             <td>{reason}</td>
         </tr>
@@ -69,9 +70,9 @@ def write_html_report(result: Any, output_dir: str = "reports") -> Path:
 <body>
     <div class="card">
         <h1>VeilForge Scan Report</h1>
-        <p><b>Target:</b> {result.target}</p>
-        <p><b>Started:</b> {result.started_at}</p>
-        <p><b>Finished:</b> {result.finished_at}</p>
+        <p><b>Target:</b> {escape(str(result.target))}</p>
+        <p><b>Started:</b> {escape(str(result.started_at))}</p>
+        <p><b>Finished:</b> {escape(str(result.finished_at))}</p>
 
         <div class="summary">
             <b>Total:</b> {result.total} &nbsp;|&nbsp;

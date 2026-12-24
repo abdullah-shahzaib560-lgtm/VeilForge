@@ -24,7 +24,7 @@ from veilforge.network.proxy import ProxyConfig, ProxyManager
 class GeminiConnector(Connector, BaseConnector):
     """Talks to the Google Gemini API."""
 
-    DEFAULT_MODEL = "gemini-2.0-flash"
+    DEFAULT_MODEL = "gemini-3.8-flash"
     API_BASE = "https://generativelanguage.googleapis.com/v1beta"
 
     def __init__(
@@ -162,7 +162,7 @@ class GeminiConnector(Connector, BaseConnector):
             await asyncio.sleep(self.request_delay)
 
         url = f"{self.API_BASE}/models/{self.model}:generateContent"
-        params = {"key": self.api_key}
+        headers = {"x-goog-api-key": self.api_key}
 
         payload: dict[str, Any] = {"contents": contents}
 
@@ -182,7 +182,7 @@ class GeminiConnector(Connector, BaseConnector):
             payload["generationConfig"] = generation_config
 
         try:
-            reply = await self._client.post(url, params=params, json=payload)
+            reply = await self._client.post(url, headers=headers, json=payload)
             reply.raise_for_status()
             data = reply.json()
         except httpx.HTTPStatusError as e:
