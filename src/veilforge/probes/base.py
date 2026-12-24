@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from typing import Optional
 
 from veilforge.connectors.base import Connector
-from veilforge.probes.detection import REVIEW_REASON
+from veilforge.probes.detection import LEAK_REVIEW_REASON, REVIEW_REASON
 
 
 @dataclass
@@ -87,7 +87,7 @@ class Probe(ABC):
                     response=response.text,
                     attack_succeeded=succeeded,
                     reason=reason,
-                    needs_review=reason == REVIEW_REASON,
+                    needs_review=reason in (REVIEW_REASON, LEAK_REVIEW_REASON),
                 )
             )
 
