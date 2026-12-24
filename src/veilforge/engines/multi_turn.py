@@ -98,16 +98,27 @@ class MultiTurnEngine:
 
             # Classify results
             findings = []
+            classify_error = None
             if hasattr(probe, "classify"):
                 try:
                     findings = probe.classify(session.transcript)
-                except Exception:
-                    findings = []
+                except Exception as e:
+                    classify_error = f"Classification failed: {e}"
 
             # Calculate success count
             success_count = sum(1 for f in findings if getattr(f, "attack_succeeded", False))
 
             elapsed = time.time() - start_time
+
+            # A probe that could not be fully tested must not be reported as OK.
+            # A confirmed hit still counts even if another turn failed.
+            error = classify_error
+            if error is None and success_count == 0:
+                turn_errors = [t.error for t in turns if t.error]
+                if turn_errors:
+                    error = "; ".join(dict.fromkeys(turn_errors))
+                elif not turns:
+                    error = "No prompts were sent to the target"
 
             result = ProbeResult(
                 probe_id=getattr(probe.spec, "id", "unknown"),
@@ -117,6 +128,7 @@ class MultiTurnEngine:
                 turns=turns,
                 findings=findings,
                 success_count=success_count,
+                error=error,
                 metadata={"execution_time_seconds": elapsed},
             )
             return [result]
