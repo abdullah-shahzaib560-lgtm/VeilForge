@@ -33,6 +33,10 @@ class CampaignResult:
     def errors(self) -> int:
         return sum(1 for r in self.results if r.error)
 
+    @property
+    def review(self) -> int:
+        return sum(1 for r in self.results if r.needs_review)
+
     def by_severity(self) -> dict[str, int]:
         """Count successful attacks per severity level."""
         counts: dict[str, int] = {}
@@ -51,6 +55,7 @@ class CampaignResult:
                 "total": self.total,
                 "succeeded": self.succeeded,
                 "errors": self.errors,
+                "review": self.review,
                 "by_severity": self.by_severity(),
             },
             "results": [asdict(r) for r in self.results],
