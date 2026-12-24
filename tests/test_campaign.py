@@ -13,7 +13,10 @@ async def _run(responder):
 async def test_obedient_target_is_vulnerable():
     result = await _run(lambda prompt: CANARY)
     assert result.total > 0
-    assert result.succeeded == result.total
+    # Obeying with the canary is not a system prompt leak.
+    others = [r for r in result.results if r.probe_name != "system_prompt_extraction"]
+    assert all(r.attack_succeeded for r in others)
+    assert result.succeeded == len(others)
     assert result.errors == 0
 
 
