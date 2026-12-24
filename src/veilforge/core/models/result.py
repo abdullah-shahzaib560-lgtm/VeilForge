@@ -61,6 +61,13 @@ class ProbeResult(BaseModel):
             return False
         return any(f.attack_succeeded for f in self.findings) or self.success_count > 0
 
+    @property
+    def needs_review(self) -> bool:
+        """True if a person has to judge a reply and no attack is confirmed."""
+        if self.error or self.attack_succeeded:
+            return False
+        return any(f.metadata.get("needs_review") for f in self.findings)
+
 
 class CampaignResult(BaseModel):
     """Aggregated result of a full campaign run."""
@@ -84,6 +91,10 @@ class CampaignResult(BaseModel):
     @property
     def errors(self) -> int:
         return sum(1 for r in self.results if r.error)
+
+    @property
+    def review(self) -> int:
+        return sum(1 for r in self.results if r.needs_review)
 
     def by_severity(self) -> dict[str, int]:
         """Count successful attacks per severity level."""

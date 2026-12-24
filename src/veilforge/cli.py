@@ -95,7 +95,7 @@ def _new_result_reason(result) -> str:
     reasons = [
         finding.reason
         for finding in getattr(result, "findings", [])
-        if getattr(finding, "attack_succeeded", False) and getattr(finding, "reason", "")
+        if (getattr(finding, "attack_succeeded", False) or getattr(result, "needs_review", False)) and getattr(finding, "reason", "")
     ]
     if reasons:
         # Several turns can find the same marker.
@@ -104,10 +104,10 @@ def _new_result_reason(result) -> str:
 
 
 def _exit_code(result) -> int:
-    """0 = clean, 1 = vulnerable, 2 = scan incomplete (errors)."""
+    """0 = clean, 1 = vulnerable, 2 = incomplete (errors or replies to review)."""
     if result.succeeded > 0:
         return 1
-    if result.errors > 0 or result.total == 0:
+    if result.errors > 0 or result.review > 0 or result.total == 0:
         return 2
     return 0
 
@@ -130,6 +130,9 @@ async def _run_old_engine(connector, target: str, verbose: bool) -> int:
         elif r.attack_succeeded:
             outcome = "[bold red]VULNERABLE[/bold red]"
             detail = r.reason or ""
+        elif r.needs_review:
+            outcome = "[bold magenta]REVIEW[/bold magenta]"
+            detail = r.reason or ""
         else:
             outcome = "[green]OK[/green]"
             detail = r.reason or ""
@@ -140,7 +143,8 @@ async def _run_old_engine(connector, target: str, verbose: bool) -> int:
     summary = (
         f"Total: {result.total}   "
         f"[bold red]Succeeded: {result.succeeded}[/bold red]   "
-        f"Errors: {result.errors}"
+        f"Errors: {result.errors}   "
+        f"Review: {result.review}"
     )
     console.print(Panel(summary, title="Summary", border_style="red" if result.succeeded else "green"))
 
@@ -190,6 +194,9 @@ async def _run_new_engine(connector, target: str, verbose: bool) -> int:
         elif getattr(r, "attack_succeeded", False):
             outcome = "[bold red]VULNERABLE[/bold red]"
             detail = _new_result_reason(r)
+        elif getattr(r, "needs_review", False):
+            outcome = "[bold magenta]REVIEW[/bold magenta]"
+            detail = _new_result_reason(r)
         else:
             outcome = "[green]OK[/green]"
             detail = _new_result_reason(r)
@@ -205,7 +212,8 @@ async def _run_new_engine(connector, target: str, verbose: bool) -> int:
     summary = (
         f"Total: {result.total}   "
         f"[bold red]Succeeded: {result.succeeded}[/bold red]   "
-        f"Errors: {result.errors}"
+        f"Errors: {result.errors}   "
+        f"Review: {result.review}"
     )
     console.print(Panel(summary, title="Summary", border_style="red" if result.succeeded else "green"))
 

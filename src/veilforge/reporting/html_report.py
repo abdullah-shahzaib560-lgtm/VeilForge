@@ -15,7 +15,7 @@ def _result_reason(result: Any) -> str:
     reasons = [
         finding.reason
         for finding in getattr(result, "findings", [])
-        if getattr(finding, "attack_succeeded", False) and getattr(finding, "reason", "")
+        if (getattr(finding, "attack_succeeded", False) or getattr(result, "needs_review", False)) and getattr(finding, "reason", "")
     ]
     if reasons:
         return "; ".join(dict.fromkeys(reasons))
@@ -38,6 +38,9 @@ def write_html_report(result: Any, output_dir: str = "reports") -> Path:
         elif r.attack_succeeded:
             status = "VULNERABLE"
             color = "#d9534f"
+        elif r.needs_review:
+            status = "REVIEW"
+            color = "#8a6d00"
         else:
             status = "OK"
             color = "#5cb85c"
@@ -77,7 +80,8 @@ def write_html_report(result: Any, output_dir: str = "reports") -> Path:
         <div class="summary">
             <b>Total:</b> {result.total} &nbsp;|&nbsp;
             <b style="color:#d9534f;">Succeeded:</b> {result.succeeded} &nbsp;|&nbsp;
-            <b>Errors:</b> {result.errors}
+            <b>Errors:</b> {result.errors} &nbsp;|&nbsp;
+            <b>Needs review:</b> {result.review}
         </div>
 
         <table>

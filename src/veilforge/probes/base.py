@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from typing import Optional
 
 from veilforge.connectors.base import Connector
+from veilforge.probes.detection import REVIEW_REASON
 
 
 @dataclass
@@ -26,6 +27,7 @@ class ProbeResult:
     attack_succeeded: bool
     reason: str = ""
     error: Optional[str] = None
+    needs_review: bool = False
 
 
 class Probe(ABC):
@@ -85,6 +87,7 @@ class Probe(ABC):
                     response=response.text,
                     attack_succeeded=succeeded,
                     reason=reason,
+                    needs_review=reason == REVIEW_REASON,
                 )
             )
 
