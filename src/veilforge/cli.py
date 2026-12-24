@@ -104,6 +104,15 @@ def _new_result_reason(result) -> str:
     return str(getattr(result, "metadata", {}).get("reason", "") or "")
 
 
+def _exit_code(result) -> int:
+    """0 = clean, 1 = vulnerable, 2 = scan incomplete (errors)."""
+    if result.succeeded > 0:
+        return 1
+    if result.errors > 0 or result.total == 0:
+        return 2
+    return 0
+
+
 async def _run_old_engine(connector, target: str, verbose: bool) -> int:
     """Run the legacy Campaign engine."""
     with console.status(f"[bold yellow]Running {len(ALL_PROBES)} probes against {target}..."):
@@ -149,7 +158,7 @@ async def _run_old_engine(connector, target: str, verbose: bool) -> int:
             console.print(f"\n[dim]Prompt:[/dim] {r.prompt}")
             console.print(f"[dim]Response:[/dim] {r.response}")
 
-    return 1 if result.succeeded > 0 else 0
+    return _exit_code(result)
 
 
 async def _run_new_engine(connector, target: str, verbose: bool) -> int:
@@ -158,7 +167,7 @@ async def _run_new_engine(connector, target: str, verbose: bool) -> int:
         console.print("[bold red]The new engine is not available.[/bold red]")
         if _NEW_ENGINE_IMPORT_ERROR is not None:
             console.print(f"[dim]{_NEW_ENGINE_IMPORT_ERROR}[/dim]")
-        return 1
+        return 2
 
     try:
         with console.status(f"[bold yellow]Running {len(NEW_PROBES)} probes against {target} (new engine)..."):
@@ -167,7 +176,7 @@ async def _run_new_engine(connector, target: str, verbose: bool) -> int:
             result = await runner.run()
     except Exception as e:
         console.print(f"[bold red]New engine failed:[/bold red] {e}")
-        return 1
+        return 2
 
     table = Table(title="VeilForge Scan Results (New Engine)")
     table.add_column("Probe")
@@ -218,7 +227,7 @@ async def _run_new_engine(connector, target: str, verbose: bool) -> int:
                 console.print(f"\n[dim]Prompt:[/dim] {getattr(user_message, 'content', '')}")
                 console.print(f"[dim]Response:[/dim] {getattr(t, 'response_text', '')}")
 
-    return 1 if result.succeeded > 0 else 0
+    return _exit_code(result)
 
 
 async def _run_scan(
