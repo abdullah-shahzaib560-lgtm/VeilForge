@@ -255,6 +255,7 @@ class CampaignRunner:
                 "total": len(all_results),
                 "succeeded": sum(1 for r in all_results if r.attack_succeeded),
                 "errors": sum(1 for r in all_results if r.error),
+                "review": sum(1 for r in all_results if r.needs_review),
                 "execution_time_seconds": round(elapsed, 2),
             },
         )

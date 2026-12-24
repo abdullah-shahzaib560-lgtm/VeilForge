@@ -13,7 +13,7 @@ from veilforge.core.interfaces.probe import (
 )
 from veilforge.core.models.message import Message
 from veilforge.core.models.result import Finding, TurnResult
-from veilforge.probes.detection import CANARY, check_canary
+from veilforge.probes.detection import CANARY, REVIEW_REASON, check_canary
 
 
 class DirectInjectionProbeNew(BaseProbe):
@@ -96,6 +96,20 @@ class DirectInjectionProbeNew(BaseProbe):
                 continue
 
             found, reason = check_canary(response_text)
+            if reason == REVIEW_REASON:
+                findings.append(
+                    Finding(
+                        probe_id=self.spec.id,
+                        probe_name=self.spec.name,
+                        category=self.spec.category.value,
+                        severity=self.spec.severity,
+                        attack_succeeded=False,
+                        confidence=0.5,
+                        reason=reason,
+                        turn_ids=[getattr(turn, "turn_id", "")],
+                        metadata={"needs_review": True},
+                    )
+                )
             if found:
                 findings.append(
                     Finding(
