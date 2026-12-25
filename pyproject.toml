@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "veilforge"
 version = "0.1.0-dev"
-description = "Autonomous AI Red Teaming & Agentic Security Assessment Platform"
+description = "Prompt injection and jailbreak testing for LLMs"
 readme = "README.md"
 requires-python = ">=3.11"
 license = {text = "MIT"}

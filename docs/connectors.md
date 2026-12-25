@@ -30,12 +30,12 @@ Talks to Google’s Gemini API (`generativelanguage.googleapis.com`).
 
 ```bash
 export GEMINI_API_KEY=your_key_here
-veilforge scan gemini-2.0-flash --provider gemini
-veilforge scan gemini-1.5-pro --provider gemini -v
-veilforge scan gemini-2.0-flash --provider gemini --proxy socks5://127.0.0.1:9050
+veilforge scan gemini-3.8-flash --provider gemini
+veilforge scan gemini-3.8-flash --provider gemini -v
+veilforge scan gemini-3.8-flash --provider gemini --proxy socks5://127.0.0.1:9050
 ```
 
-Default model when none is specified in code is `gemini-2.0-flash`.  
+Default model when none is specified in code is `gemini-3.8-flash`.  
 Pass any valid Gemini model id as the `target` argument.
 
 ### Dummy

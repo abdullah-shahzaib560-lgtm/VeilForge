@@ -25,7 +25,10 @@ Probes are individual attack tests in VeilForge.
 1. A probe contains one or more attack prompts
 2. Each prompt is sent to the target through a connector
 3. The response is analyzed by the detect() method
-4. Result is marked as VULNERABLE, OK, or ERROR
+4. Result is marked as VULNERABLE, REVIEW, OK, or ERROR
+
+System Prompt Extraction plants a random fake secret in the system prompt and
+checks whether the reply reveals it.
 
 ## Adding a New Probe
 

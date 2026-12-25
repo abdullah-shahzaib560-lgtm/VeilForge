@@ -1,5 +1,5 @@
 """
-VeilForge - Autonomous AI Red Teaming & Agentic Security Assessment Platform
+VeilForge - Prompt injection and jailbreak testing for LLMs
 """
 
 __version__ = "0.1.0-dev"
