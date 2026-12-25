@@ -37,7 +37,7 @@ NEW_PROBES = [DirectInjectionProbeNew] if DirectInjectionProbeNew is not None el
 
 app = typer.Typer(
     name="veilforge",
-    help="VeilForge - Autonomous AI Red Teaming & Agentic Security Assessment Platform",
+    help="VeilForge - Prompt injection and jailbreak testing for LLMs",
     add_completion=False,
 )
 console = Console()
@@ -46,7 +46,7 @@ console = Console()
 @app.callback()
 def main():
     """
-    VeilForge - AI Red Teaming Platform
+    VeilForge - LLM security testing
     """
     pass
 
@@ -61,11 +61,10 @@ def version():
 def info():
     """Show basic information about VeilForge."""
     info_text = """
-[bold]VeilForge[/bold] is an open-core platform for testing and securing
-Large Language Models (LLMs) and autonomous AI agents.
+[bold]VeilForge[/bold] is a command-line tool that tests Large Language Models
+(LLMs) for prompt injection and jailbreak weaknesses.
 
-[bold]Current Status:[/bold] Concept / Early Design
-[bold]Focus:[/bold] Prompt injection, tool abuse, memory poisoning, goal hijacking
+[bold]Status:[/bold] Early development. Review results by hand.
 
 [bold]Ethical Use:[/bold] Only for authorized testing, research, and education.
 """

@@ -2,7 +2,7 @@
 
 Thank you for your interest in contributing to VeilForge!
 
-This project is currently in early design / concept stage. We welcome feedback, ideas, and contributions.
+This project is in early development. We welcome feedback, ideas, and contributions.
 
 ## How to Contribute
 
@@ -16,12 +16,12 @@ This project is currently in early design / concept stage. We welcome feedback, 
 - Explain the use case and why it would be valuable
 
 ### 3. Code Contributions
-Once the project has a more complete foundation, we will accept pull requests.
+To propose a change:
 
-For now:
 - Fork the repository
 - Create a new branch
 - Make your changes
+- Run the tests with `pytest`
 - Open a Pull Request with a clear description
 
 ### Areas We Especially Welcome Help
@@ -32,9 +32,12 @@ For now:
 - Documentation and examples
 - Testing
 
-## Development Setup (Coming Soon)
+## Development Setup
 
-Detailed setup instructions will be added as the project matures.
+```bash
+pip install -e ".[dev]"
+pytest
+```
 
 ## Code Style
 - Follow PEP 8

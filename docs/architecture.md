@@ -2,13 +2,12 @@
 
 ## Overview
 
-VeilForge is designed as a modular AI red teaming platform.
+VeilForge is a modular command-line tool for testing LLMs.
 
 ## Layers
 
 1. **Presentation Layer**
    - CLI (current)
-   - Future: Web Dashboard, API
 
 2. **Orchestration Layer**
    - Campaign Manager
@@ -20,17 +19,15 @@ VeilForge is designed as a modular AI red teaming platform.
 
 4. **Network / Privacy Layer**
    - HTTP / SOCKS5 proxy support
-   - Future: Proxy chaining, Tor
 
 5. **Connector Layer**
    - Ollama
+   - Gemini
    - Dummy
-   - Future: OpenAI, Anthropic, custom agents
 
 6. **Reporting Layer**
    - JSON reports
    - HTML reports
-   - Future: PDF, framework mapping
 
 ## Design Principles
 

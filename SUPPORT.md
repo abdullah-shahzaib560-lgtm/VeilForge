@@ -2,7 +2,7 @@
 
 ## Getting Help
 
-VeilForge is currently in early design stage.
+VeilForge is in early development.
 
 ### Ways to Get Support
 
@@ -13,15 +13,11 @@ VeilForge is currently in early design stage.
    For general questions and ideas.
 
 3. **Documentation**
-   Check the [README](README.md) and the project PDFs in the repository root (Project Overview, Technical Architecture, and Monetization & Business Potential).
+   Check the [README](README.md) and the [docs](docs/) folder.
 
 ## Response Time
 
 As this is an early-stage project maintained in free time, response times may vary.
-
-## Commercial Support
-
-In the future, commercial support and enterprise features may be offered under the open-core model.
 
 ## Security Issues
 
