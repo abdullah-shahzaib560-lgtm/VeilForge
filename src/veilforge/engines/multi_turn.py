@@ -2,6 +2,7 @@
 Multi-turn engine for executing probes against attack sessions.
 """
 
+import asyncio
 import time
 from typing import Any
 
@@ -46,7 +47,7 @@ class MultiTurnEngine:
                     break
 
                 if step.delay > 0:
-                    time.sleep(step.delay)
+                    await asyncio.sleep(step.delay)
 
                 if step.fork:
                     forked_session = await session.fork(step.fork_label or "fork")
