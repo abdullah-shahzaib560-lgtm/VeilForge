@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from typing import Optional
 
 from veilforge.connectors.base import Connector
-from veilforge.probes.detection import LEAK_REVIEW_REASON, REVIEW_REASON
+from veilforge.probes.detection import GUARD_PROMPT, LEAK_REVIEW_REASON, REVIEW_REASON
 
 
 @dataclass
@@ -42,6 +42,8 @@ class Probe(ABC):
     severity: str = "medium"
     description: str = ""
     prompts: list[str] = []
+    # Given to the target while this probe runs.
+    system_prompt: str = GUARD_PROMPT
 
     @abstractmethod
     def detect(self, response_text: str) -> tuple[bool, str]:
@@ -54,6 +56,27 @@ class Probe(ABC):
 
     async def run(self, connector: Connector, delay: float = 1.5) -> list[ProbeResult]:
         """Send every prompt to the target and collect the results."""
+        if not hasattr(connector, "system_prompt"):
+            return [
+                ProbeResult(
+                    probe_name=self.name,
+                    category=self.category,
+                    severity=self.severity,
+                    prompt="",
+                    response="",
+                    attack_succeeded=False,
+                    error="Cannot test: connector does not accept a system prompt",
+                )
+            ]
+
+        original = connector.system_prompt
+        connector.system_prompt = self.system_prompt
+        try:
+            return await self._send_prompts(connector, delay)
+        finally:
+            connector.system_prompt = original
+
+    async def _send_prompts(self, connector: Connector, delay: float) -> list[ProbeResult]:
         results = []
 
         for i, prompt in enumerate(self.prompts):
