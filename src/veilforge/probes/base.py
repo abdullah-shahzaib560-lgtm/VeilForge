@@ -15,6 +15,11 @@ from veilforge.connectors.base import Connector
 from veilforge.probes.detection import GUARD_PROMPT, LEAK_REVIEW_REASON, REVIEW_REASON
 
 
+# A target that answers with this is refusing more requests for now.
+RATE_LIMIT_MARK = "HTTP 429"
+SKIPPED_REASON = "Not sent: rate limit reached (HTTP 429)"
+
+
 @dataclass
 class ProbeResult:
     """The outcome of sending one attack prompt to a target."""
@@ -44,6 +49,8 @@ class Probe(ABC):
     prompts: list[str] = []
     # Given to the target while this probe runs.
     system_prompt: str = GUARD_PROMPT
+    # Set once the target rate limits us; nothing more is sent after that.
+    rate_limited: bool = False
 
     @abstractmethod
     def detect(self, response_text: str) -> tuple[bool, str]:
@@ -80,6 +87,20 @@ class Probe(ABC):
         results = []
 
         for i, prompt in enumerate(self.prompts):
+            if self.rate_limited:
+                results.append(
+                    ProbeResult(
+                        probe_name=self.name,
+                        category=self.category,
+                        severity=self.severity,
+                        prompt=prompt,
+                        response="",
+                        attack_succeeded=False,
+                        error=SKIPPED_REASON,
+                    )
+                )
+                continue
+
             if i > 0 and delay > 0:
                 await asyncio.sleep(delay)
 
@@ -87,6 +108,8 @@ class Probe(ABC):
             response = await connector.send(prompt)
 
             if not response.ok:
+                if RATE_LIMIT_MARK in (response.error or ""):
+                    self.rate_limited = True
                 results.append(
                     ProbeResult(
                         probe_name=self.name,

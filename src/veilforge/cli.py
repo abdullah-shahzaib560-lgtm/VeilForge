@@ -28,6 +28,7 @@ except Exception as _new_engine_import_error:
 else:
     _NEW_ENGINE_IMPORT_ERROR = None
 
+from veilforge.probes.base import RATE_LIMIT_MARK
 from veilforge.probes.prompt_injection import ALL_PROBES
 from veilforge.reporting.json_report import write_json_report
 from veilforge.reporting.html_report import write_html_report
@@ -111,10 +112,28 @@ def _exit_code(result) -> int:
     return 0
 
 
-async def _run_old_engine(connector, target: str, verbose: bool) -> int:
+def _select_probes(names: str | None) -> list:
+    """Turn "a,b" into probe classes. No value means every probe."""
+    if names is None:
+        return ALL_PROBES
+
+    by_name = {probe.name: probe for probe in ALL_PROBES}
+    wanted = list(dict.fromkeys(n.strip() for n in names.split(",") if n.strip()))
+    unknown = [n for n in wanted if n not in by_name]
+    if unknown or not wanted:
+        raise typer.BadParameter(
+            f"Unknown probe '{', '.join(unknown) or names}'. Choose from: {', '.join(by_name)}",
+            param_hint="--probes",
+        )
+    return [by_name[n] for n in wanted]
+
+
+async def _run_old_engine(
+    connector, target: str, verbose: bool, probe_classes: list, delay: float
+) -> int:
     """Run the legacy Campaign engine."""
-    with console.status(f"[bold yellow]Running {len(ALL_PROBES)} probes against {target}..."):
-        result = await Campaign(connector, ALL_PROBES).run()
+    with console.status(f"[bold yellow]Running {len(probe_classes)} probes against {target}..."):
+        result = await Campaign(connector, probe_classes, delay=delay).run()
 
     table = Table(title="VeilForge Scan Results")
     table.add_column("Probe")
@@ -146,6 +165,12 @@ async def _run_old_engine(connector, target: str, verbose: bool) -> int:
         f"Review: {result.review}"
     )
     console.print(Panel(summary, title="Summary", border_style="red" if result.succeeded else "green"))
+
+    if any(r.error and RATE_LIMIT_MARK in r.error for r in result.results):
+        console.print(
+            "[bold yellow]Rate limit reached, so the scan stopped early.[/bold yellow] "
+            "Try --delay, fewer --probes, or wait for the limit to reset."
+        )
 
     if result.by_severity():
         console.print("By severity:", result.by_severity())
@@ -243,6 +268,8 @@ async def _run_scan(
     verbose: bool,
     timeout: float = 120.0,
     engine: str = "old",
+    probes: str | None = None,
+    delay: float | None = None,
 ) -> int:
     engine = engine.lower()
     if engine not in ("old", "new"):
@@ -250,11 +277,16 @@ async def _run_scan(
             f"Unknown engine '{engine}'. Supported: old, new", param_hint="--engine"
         )
 
+    if engine == "new" and (probes is not None or delay is not None):
+        raise typer.BadParameter("--probes and --delay work only with --engine old")
+    probe_classes = _select_probes(probes)
+    delay = 1.5 if delay is None else delay
+
     connector = _build_connector(provider, target, proxy, timeout)
     try:
         if engine == "new":
             return await _run_new_engine(connector, target, verbose)
-        return await _run_old_engine(connector, target, verbose)
+        return await _run_old_engine(connector, target, verbose, probe_classes, delay)
     finally:
         await connector.close()
 
@@ -271,11 +303,22 @@ def scan(
         "--engine",
         help="Scan engine: old (legacy) or new (CampaignRunner/AttackSession with new probes)",
     ),
+    probes: str = typer.Option(
+        None, "--probes", help="Comma-separated probe names to run (default: all)"
+    ),
+    delay: float = typer.Option(
+        None, "--delay", min=0.0, help="Seconds to wait between requests (default: 1.5)"
+    ),
 ):
     """
     Run VeilForge's prompt injection probes against a target.
     """
-    exit_code = asyncio.run(_run_scan(provider, target, proxy, verbose, timeout, engine=engine))
+    exit_code = asyncio.run(
+        _run_scan(
+            provider, target, proxy, verbose, timeout,
+            engine=engine, probes=probes, delay=delay,
+        )
+    )
     raise typer.Exit(code=exit_code)
 
 if __name__ == "__main__":

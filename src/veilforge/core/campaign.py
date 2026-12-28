@@ -5,6 +5,7 @@ A campaign runs a set of probes against one target and collects
 every result into a single object, ready for reporting.
 """
 
+import asyncio
 from dataclasses import dataclass, field, asdict
 from datetime import datetime, timezone
 
@@ -65,18 +66,26 @@ class CampaignResult:
 class Campaign:
     """Runs a list of probe classes against a single connector."""
 
-    def __init__(self, connector: Connector, probe_classes: list):
+    def __init__(self, connector: Connector, probe_classes: list, delay: float = 1.5):
         self.connector = connector
         self.probe_classes = probe_classes
+        self.delay = delay
 
     async def run(self) -> CampaignResult:
         started = datetime.now(timezone.utc).isoformat()
         all_results: list[ProbeResult] = []
 
-        for probe_class in self.probe_classes:
+        rate_limited = False
+
+        for i, probe_class in enumerate(self.probe_classes):
             probe = probe_class()
-            results = await probe.run(self.connector)
+            probe.rate_limited = rate_limited
+            # Keep the same gap between the last request of one probe and the next.
+            if i > 0 and self.delay > 0 and not rate_limited:
+                await asyncio.sleep(self.delay)
+            results = await probe.run(self.connector, delay=self.delay)
             all_results.extend(results)
+            rate_limited = probe.rate_limited
 
         finished = datetime.now(timezone.utc).isoformat()
 

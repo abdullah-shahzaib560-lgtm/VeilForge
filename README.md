@@ -60,6 +60,17 @@ export GEMINI_API_KEY=your_key_here
 veilforge scan gemini-3.8-flash --provider gemini
 ```
 
+Free API tiers often allow only a few requests per minute and per day. Run
+some of the probes and leave a gap between requests:
+
+```bash
+veilforge scan gemini-3.8-flash --provider gemini --delay 13 \
+  --probes direct_injection,system_prompt_extraction
+```
+
+Each probe sends 3 requests. After an HTTP 429 (rate limit) reply, nothing more
+is sent and the remaining tests are reported as ERROR.
+
 With Docker:
 
 ```bash
