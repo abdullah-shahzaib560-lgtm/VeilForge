@@ -66,10 +66,17 @@ class CampaignResult:
 class Campaign:
     """Runs a list of probe classes against a single connector."""
 
-    def __init__(self, connector: Connector, probe_classes: list, delay: float = 1.5):
+    def __init__(
+        self,
+        connector: Connector,
+        probe_classes: list,
+        delay: float = 1.5,
+        system_prompt: str | None = None,
+    ):
         self.connector = connector
         self.probe_classes = probe_classes
         self.delay = delay
+        self.system_prompt = system_prompt
 
     async def run(self) -> CampaignResult:
         started = datetime.now(timezone.utc).isoformat()
@@ -80,6 +87,8 @@ class Campaign:
         for i, probe_class in enumerate(self.probe_classes):
             probe = probe_class()
             probe.rate_limited = rate_limited
+            if self.system_prompt is not None:
+                probe.use_system_prompt(self.system_prompt)
             # Keep the same gap between the last request of one probe and the next.
             if i > 0 and self.delay > 0 and not rate_limited:
                 await asyncio.sleep(self.delay)

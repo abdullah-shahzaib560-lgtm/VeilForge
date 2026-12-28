@@ -78,6 +78,19 @@ docker compose build
 docker compose run --rm veilforge scan llama3.2:1b
 ```
 
+## Test Your Own System Prompt
+
+By default the target gets a built-in test prompt. To test your app's prompt,
+save it in a text file:
+
+```bash
+veilforge scan llama3.2:1b --system-prompt-file my_prompt.txt
+```
+
+For the leak tests only, VeilForge adds one line with a random code to your
+prompt, so a leak can be detected. Remove real passwords and keys from the file
+first: it is sent to the model, and replies in the report may quote it.
+
 ## Your Data
 
 - Reports are saved locally in `reports/`. They are not encrypted and include the
