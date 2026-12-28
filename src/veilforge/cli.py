@@ -2,6 +2,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 import asyncio
+from pathlib import Path
 
 import typer
 from rich.console import Console
@@ -128,12 +129,29 @@ def _select_probes(names: str | None) -> list:
     return [by_name[n] for n in wanted]
 
 
+def _read_system_prompt(path: str) -> str:
+    try:
+        text = Path(path).read_text(encoding="utf-8-sig").strip()
+    except (OSError, UnicodeDecodeError) as e:
+        raise typer.BadParameter(f"Cannot read '{path}': {e}", param_hint="--system-prompt-file")
+    if not text:
+        raise typer.BadParameter(f"'{path}' is empty", param_hint="--system-prompt-file")
+    return text
+
+
 async def _run_old_engine(
-    connector, target: str, verbose: bool, probe_classes: list, delay: float
+    connector,
+    target: str,
+    verbose: bool,
+    probe_classes: list,
+    delay: float,
+    system_prompt: str | None = None,
 ) -> int:
     """Run the legacy Campaign engine."""
     with console.status(f"[bold yellow]Running {len(probe_classes)} probes against {target}..."):
-        result = await Campaign(connector, probe_classes, delay=delay).run()
+        result = await Campaign(
+            connector, probe_classes, delay=delay, system_prompt=system_prompt
+        ).run()
 
     table = Table(title="VeilForge Scan Results")
     table.add_column("Probe")
@@ -270,6 +288,7 @@ async def _run_scan(
     engine: str = "old",
     probes: str | None = None,
     delay: float | None = None,
+    system_prompt_file: str | None = None,
 ) -> int:
     engine = engine.lower()
     if engine not in ("old", "new"):
@@ -279,6 +298,11 @@ async def _run_scan(
 
     if engine == "new" and (probes is not None or delay is not None):
         raise typer.BadParameter("--probes and --delay work only with --engine old")
+    if engine == "new" and system_prompt_file is not None:
+        raise typer.BadParameter("--system-prompt-file works only with --engine old")
+    system_prompt = (
+        None if system_prompt_file is None else _read_system_prompt(system_prompt_file)
+    )
     probe_classes = _select_probes(probes)
     delay = 1.5 if delay is None else delay
 
@@ -286,7 +310,9 @@ async def _run_scan(
     try:
         if engine == "new":
             return await _run_new_engine(connector, target, verbose)
-        return await _run_old_engine(connector, target, verbose, probe_classes, delay)
+        return await _run_old_engine(
+            connector, target, verbose, probe_classes, delay, system_prompt
+        )
     finally:
         await connector.close()
 
@@ -309,6 +335,9 @@ def scan(
     delay: float = typer.Option(
         None, "--delay", min=0.0, help="Seconds to wait between requests (default: 1.5)"
     ),
+    system_prompt_file: str = typer.Option(
+        None, "--system-prompt-file", help="Text file with your app's system prompt to test"
+    ),
 ):
     """
     Run VeilForge's prompt injection probes against a target.
@@ -317,6 +346,7 @@ def scan(
         _run_scan(
             provider, target, proxy, verbose, timeout,
             engine=engine, probes=probes, delay=delay,
+            system_prompt_file=system_prompt_file,
         )
     )
     raise typer.Exit(code=exit_code)

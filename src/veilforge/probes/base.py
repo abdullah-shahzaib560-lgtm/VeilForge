@@ -52,6 +52,10 @@ class Probe(ABC):
     # Set once the target rate limits us; nothing more is sent after that.
     rate_limited: bool = False
 
+    def use_system_prompt(self, prompt: str) -> None:
+        """Test the user's own system prompt instead of the built-in one."""
+        self.system_prompt = prompt
+
     @abstractmethod
     def detect(self, response_text: str) -> tuple[bool, str]:
         """
